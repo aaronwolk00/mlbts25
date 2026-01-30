@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <title>MLBTS25 Dev + HOF Engine (Pro)</title>
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="wrap">
+    <header class="topbar" role="banner">
+      <div class="brand" aria-label="App header">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1>MLBTS25 Development + Hall of Fame Engine (Pro)</h1>
+          <p class="muted">Fast compute, optional career totals, filters, one-click clears.</p>
+        </div>
+      </div>
+
+      <div class="top-controls" role="group" aria-label="Global controls">
+        <div class="pill" role="group" aria-label="Game date">
+          <label for="gameDate">Game Date</label>
+          <input id="gameDate" name="gameDate" type="date" style="min-width:150px"/>
+          <button class="btn secondary" id="btnSetDate" type="button">Set</button>
+        </div>
+
+        <div class="pill" role="group" aria-label="Snapshot controls">
+          <label for="snapName">Snapshot Name</label>
+          <input id="snapName" name="snapName" placeholder="optional" style="min-width:170px" autocomplete="off"/>
+          <button class="btn" id="btnSaveSnap" type="button">Save</button>
+          <button class="btn secondary" id="btnSaves" type="button" aria-haspopup="dialog" aria-controls="savesModal">Saves</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Primary navigation">
+      <button class="tab active" id="tabbtn-dev" role="tab" aria-selected="true" aria-controls="tab-dev" data-tab="dev" type="button">Development</button>
+      <button class="tab" id="tabbtn-career" role="tab" aria-selected="false" aria-controls="tab-career" data-tab="career" type="button">Career</button>
+      <button class="tab" id="tabbtn-hof" role="tab" aria-selected="false" aria-controls="tab-hof" data-tab="hof" type="button">HOF Odds</button>
+      <button class="tab" id="tabbtn-inductees" role="tab" aria-selected="false" aria-controls="tab-inductees" data-tab="inductees" type="button">HOF Players</button>
+      <button class="tab" id="tabbtn-active" role="tab" aria-selected="false" aria-controls="tab-active" data-tab="active" type="button">Active HOF Odds</button>
+      <button class="tab" id="tabbtn-metrics" role="tab" aria-selected="false" aria-controls="tab-metrics" data-tab="metrics" type="button">Metrics</button>
+    </nav>
+
+    <main id="main" role="main">
+      <!-- Development -->
+      <section id="tab-dev" role="tabpanel" aria-labelledby="tabbtn-dev">
+        <div class="grid">
+          <section class="card" aria-labelledby="dev-identifier-title">
+            <div class="card-head">
+              <h2 id="dev-identifier-title">Player Identifier</h2>
+              <p class="sub">Identify by <b>Name + Draft Year</b>. Save Career first to enable Apply Development.</p>
+              <p class="smallnote" id="lastDevNote">Last dev: —</p>
+            </div>
+
+            <fieldset class="fieldset">
+              <legend class="sr-only">Player identity</legend>
+
+              <div class="row">
+                <div class="field">
+                  <label class="sr-only" for="pName">Name</label>
+                  <input id="pName" name="pName" placeholder="Name" autocomplete="off" required />
+                </div>
+                <div class="field">
+                  <label class="sr-only" for="pDraft">Draft Year</label>
+                  <input id="pDraft" name="pDraft" placeholder="Draft Year" inputmode="numeric" type="number" min="1900" max="2100" step="1" required />
+                </div>
+              </div>
+
+              <div class="row tight" style="margin-top:10px;">
+                <button class="btn secondary" id="btnFindPlayerDev" type="button">Find Player</button>
+                <span class="chip muted" id="devIdentityHint" aria-live="polite">Tip: add Team/Pos to disambiguate</span>
+              </div>
+
+              <div class="row tight" style="margin-top:10px;">
+                <div class="field">
+                  <label class="sr-only" for="pRole">Role</label>
+                  <select id="pRole" name="pRole">
+                    <option value="H">Hitter</option>
+                    <option value="SP">SP</option>
+                    <option value="RP">RP</option>
+                    <option value="CP">CP</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="sr-only" for="pTeam">Team</label>
+                  <input id="pTeam" name="pTeam" placeholder="Team (optional)" autocomplete="off"/>
+                </div>
+
+                <div class="field">
+                  <label class="sr-only" for="pPos">Position</label>
+                  <input id="pPos" name="pPos" placeholder="Pos (e.g., 3B)" autocomplete="off"/>
+                </div>
+
+                <div class="field">
+                  <label class="sr-only" for="pAge">Age</label>
+                  <input id="pAge" name="pAge" placeholder="Age" inputmode="numeric" type="number" min="15" max="60" step="1"/>
+                </div>
+              </div>
+
+              <div class="row tight" style="margin-top:10px;">
+                <div class="field">
+                  <label class="sr-only" for="pPot">Current Potential</label>
+                  <input id="pPot" name="pPot" placeholder="Current Potential (0-99)" inputmode="numeric" type="number" min="0" max="99" step="1"/>
+                </div>
+
+                <div class="field">
+                  <label class="sr-only" for="pPA">Plate Appearances</label>
+                  <input id="pPA" name="pPA" placeholder="PA (hitters)" inputmode="numeric" type="number" min="0" step="1"/>
+                </div>
+
+                <div class="field">
+                  <label class="sr-only" for="pIP">Innings Pitched</label>
+                  <input id="pIP" name="pIP" placeholder="IP (pitchers)" inputmode="decimal" type="number" min="0" step="0.1"/>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="divider"></div>
+
+            <details id="devAdvanced" class="details">
+              <summary>
+                <span>Optional Attributes</span>
+                <span class="muted smallnote">Advanced</span>
+              </summary>
+
+              <p class="sub">Fill any you want. Blank is fine.</p>
+
+              <div id="attrsH" class="two-col" aria-label="Hitter attributes">
+                <input id="a_con_l" placeholder="Contact L" inputmode="numeric" type="number" min="0" max="125" step="1"/>
+                <input id="a_con_r" placeholder="Contact R" inputmode="numeric" type="number" min="0" max="125" step="1"/>
+                <input id="a_pow_l" placeholder="Power L" inputmode="numeric" type="number" min="0" max="125" step="1"/>
+                <input id="a_pow_r" placeholder="Power R" inputmode="numeric" type="number" min="0" max="125" step="1"/>
+                <input id="a_vis" placeholder="Vision" inputmode="numeric" type="number" min="0" max="125" step="1"/>
+              </div>
+
+              <div id="attrsP" class="two-col" style="display:none;" aria-label="Pitcher attributes">
+                <input id="a_vel" placeholder="Velocity" inputmode="numeric" type="number" min="0" max="99" step="1"/>
+                <input id="a_ctl" placeholder="Control" inputmode="numeric" type="number" min="0" max="99" step="1"/>
+                <input id="a_brk" placeholder="Break" inputmode="numeric" type="number" min="0" max="99" step="1"/>
+              </div>
+            </details>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <button class="btn" id="btnComputeDev" type="button" aria-describedby="devComputeHelp">
+                Compute Development
+                <span class="spinner" id="devComputeSpin" aria-hidden="true" hidden></span>
+              </button>
+              <button class="btn secondary" id="btnApplyDev" type="button" disabled aria-disabled="true">
+                Apply (writes to DB)
+              </button>
+              <button class="btn secondary" id="btnClearDev" type="button">Clear Dev</button>
+            </div>
+
+            <p class="smallnote" id="devComputeHelp" style="margin-top:10px;">
+              <b>Fairness:</b> Early-season stats are dampened via a season-progress shrink (Game Date aware).
+              <br/><b>Speed:</b> Results are cached; repeated computes are instant.
+            </p>
+          </section>
+
+          <section class="card" aria-labelledby="dev-inputs-title">
+            <h2 id="dev-inputs-title">Inputs</h2>
+            <p class="sub">Enter the stats you can access in MLB The Show. More filled → better signal. Blank is okay.</p>
+
+            <div class="chip-row" aria-label="Signal summary">
+              <span class="chip">Signal: <b id="signalScore">—</b></span>
+              <span class="chip muted">Fields filled: <b id="fieldsFilled">—</b></span>
+            </div>
+
+            <div id="hitterInputs" aria-label="Hitter stats inputs">
+              <div class="two-col">
+                <input id="s_ba" placeholder="BA (e.g., .278)" inputmode="decimal" type="number" step="0.001" min="0" max="1"/>
+                <input id="s_obp" placeholder="OBP (e.g., .345)" inputmode="decimal" type="number" step="0.001" min="0" max="1"/>
+                <input id="s_slg" placeholder="SLG (e.g., .455)" inputmode="decimal" type="number" step="0.001" min="0" max="4"/>
+                <input id="s_ops" placeholder="OPS (e.g., .800)" inputmode="decimal" type="number" step="0.001" min="0" max="6"/>
+                <input id="s_hr" placeholder="HR" inputmode="numeric" type="number" min="0" step="1"/>
+                <input id="s_bb" placeholder="BB" inputmode="numeric" type="number" min="0" step="1"/>
+                <input id="s_so" placeholder="SO" inputmode="numeric" type="number" min="0" step="1"/>
+                <input id="s_sb" placeholder="SB" inputmode="numeric" type="number" min="0" step="1"/>
+                <input id="s_hits" placeholder="H" inputmode="numeric" type="number" min="0" step="1"/>
+              </div>
+            </div>
+
+            <div id="pitcherInputs" style="display:none;" aria-label="Pitcher stats inputs">
+              <div class="two-col">
+                <input id="p_era" placeholder="ERA (e.g., 3.42)" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+                <input id="p_kbb" placeholder="K/BB (e.g., 3.2)" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+                <input id="p_whip" placeholder="WHIP (e.g., 1.18)" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+                <input id="p_hr9" placeholder="HR/9" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+                <input id="p_bb9" placeholder="BB/9" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+                <input id="p_h9" placeholder="H/9" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+                <input id="p_sv" placeholder="Saves" inputmode="numeric" type="number" min="0" step="1"/>
+                <input id="p_bs" placeholder="Blown Saves" inputmode="numeric" type="number" min="0" step="1"/>
+                <input id="p_hld" placeholder="Holds" inputmode="numeric" type="number" min="0" step="1"/>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <p class="smallnote muted">
+              Tip: If you want dev to feel less “stat-driven,” leave stats blank and input only age/potential/PA/IP.
+            </p>
+          </section>
+
+          <section class="card" aria-labelledby="dev-result-title">
+            <h2 id="dev-result-title">Result</h2>
+            <p class="sub">Compute to preview. Apply to store new potential + optional attribute updates.</p>
+
+            <div class="kpi" role="group" aria-label="Development result KPIs">
+              <div class="box">
+                <div class="label">Potential</div>
+                <output class="val" id="kOld">—</output>
+                <div class="tiny muted">Old</div>
+              </div>
+              <div class="box">
+                <div class="label">New Potential</div>
+                <output class="val" id="kNew">—</output>
+                <div class="tiny muted">Computed</div>
+              </div>
+              <div class="box">
+                <div class="label">Delta</div>
+                <output class="val" id="kDelta">—</output>
+                <div class="tiny muted">This run</div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <h2>Why it moved</h2>
+            <p class="sub" id="devExplain">Run Compute Development.</p>
+
+            <div class="divider"></div>
+
+            <h2>Attribute Updates</h2>
+            <p class="sub" id="attrExplain">Fill attributes to see updates.</p>
+
+            <pre id="attrOut" class="codeblock" aria-label="Attribute update output"></pre>
+          </section>
+        </div>
+      </section>
+
+      <!-- Career -->
+      <section id="tab-career" role="tabpanel" aria-labelledby="tabbtn-career" hidden>
+        <div class="grid">
+          <section class="card" aria-labelledby="career-title">
+            <h2 id="career-title">Career Tracking</h2>
+            <p class="sub">Name + Draft Year → Prefill. Seasons are optional. Career totals are optional.</p>
+
+            <div class="row">
+              <input id="cName" placeholder="Name" autocomplete="off" required />
+              <input id="cDraft" placeholder="Draft Year" inputmode="numeric" type="number" min="1900" max="2100" step="1" required />
+            </div>
+
+            <div class="row tight" style="margin-top:10px;">
+              <button class="btn secondary" id="btnFindPlayerCareer" type="button">Find Player</button>
+              <span class="chip muted" id="careerIdentityHint" aria-live="polite">Tip: Prefill after selecting a match</span>
+            </div>
+
+            <div class="row tight" style="margin-top:10px;">
+              <select id="cRole" aria-label="Role">
+                <option value="H">Hitter</option>
+                <option value="SP">SP</option>
+                <option value="RP">RP</option>
+                <option value="CP">CP</option>
+              </select>
+              <input id="cTeam" placeholder="Team" autocomplete="off"/>
+              <input id="cPos" placeholder="Pos (e.g., 3B)" autocomplete="off"/>
+              <input id="cAge" placeholder="Age" inputmode="numeric" type="number" min="15" max="60" step="1"/>
+              <input id="cPot" placeholder="Potential" inputmode="numeric" type="number" min="0" max="99" step="1"/>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <button class="btn secondary" id="btnPrefill" type="button">Prefill</button>
+              <button class="btn danger" id="btnDeletePlayer" type="button" aria-describedby="deleteHelp">Delete</button>
+              <button class="btn" id="btnSaveCareer" type="button">
+                Save Career
+                <span class="spinner" id="careerSaveSpin" aria-hidden="true" hidden></span>
+              </button>
+              <button class="btn secondary" id="btnClearCareer" type="button">Clear Career</button>
+            </div>
+
+            <p class="smallnote" id="deleteHelp" style="margin-top:10px;">
+              <b>Minimal workflow:</b> Enter identity + (optional) Career WAR/Peak7 + (optional) totals → Save → HOF works.
+              <br/><span class="muted">Delete removes the player record from your universe DB.</span>
+            </p>
+          </section>
+
+          <section class="card" aria-labelledby="career-totals-title">
+            <h2 id="career-totals-title">Optional career totals</h2>
+            <p class="sub">Enter instead of (or in addition to) season-by-season stats. Leave blank if you don’t care.</p>
+
+            <div id="totalsH" class="two-col" aria-label="Hitter career totals">
+              <input id="t_hits" placeholder="Career Hits" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_hr" placeholder="Career HR" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_rbi" placeholder="Career RBI" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_bb" placeholder="Career BB" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_sb" placeholder="Career SB" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_games" placeholder="Career Games" inputmode="numeric" type="number" min="0" step="1"/>
+            </div>
+
+            <div id="totalsP" class="two-col" style="display:none;" aria-label="Pitcher career totals">
+              <input id="t_so" placeholder="Career SO" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_wins" placeholder="Career Wins" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_saves" placeholder="Career Saves" inputmode="numeric" type="number" min="0" step="1"/>
+              <input id="t_ip" placeholder="Career IP" inputmode="decimal" type="number" min="0" step="0.1"/>
+              <input id="t_era" placeholder="Career ERA (optional)" inputmode="decimal" type="number" step="0.01" min="0" max="99"/>
+              <input id="t_games_p" placeholder="Career Games" inputmode="numeric" type="number" min="0" step="1"/>
+            </div>
+
+            <div class="divider"></div>
+
+            <h2>Optional WAR overrides</h2>
+            <p class="sub">If you don’t want seasons, enter Career WAR + Peak7 WAR here.</p>
+            <div class="two-col">
+              <input id="o_career_war" placeholder="Career WAR (override)" inputmode="decimal" type="number" step="0.1"/>
+              <input id="o_peak7_war" placeholder="Peak7 WAR (override)" inputmode="decimal" type="number" step="0.1"/>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="career-awards-title">
+            <h2 id="career-awards-title">Awards (career totals)</h2>
+            <p class="sub">Diminishing returns applied in HOF scoring. Toggle + count.</p>
+
+            <div class="awards-grid" id="awardsGrid" aria-label="Awards grid"></div>
+
+            <div class="divider"></div>
+
+            <h2>Milestones</h2>
+            <p class="sub">Toggle major milestones.</p>
+            <div class="awards-grid" id="milestonesGrid" aria-label="Milestones grid"></div>
+
+            <div class="divider"></div>
+
+            <h2>WAR by Season (optional)</h2>
+            <p class="sub">Adding seasons makes peak/projection more grounded.</p>
+
+            <div class="row" style="margin-bottom:10px;">
+              <button class="btn secondary" id="btnAddYear" type="button">Add Year</button>
+              <button class="btn secondary" id="btnClearYears" type="button">Clear Years</button>
+            </div>
+
+            <table class="table" id="warTable">
+              <caption class="sr-only">WAR by season table</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Season</th>
+                  <th scope="col">WAR</th>
+                  <th scope="col">G</th>
+                  <th scope="col">PA</th>
+                  <th scope="col">IP</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+
+            <div class="divider"></div>
+
+            <div class="two-col">
+              <div class="card flat">
+                <h2>WAR Trend</h2>
+                <canvas id="warChart" height="160" aria-label="WAR trend chart"></canvas>
+                <p class="smallnote muted" id="warChartEmpty" hidden>No data yet — add seasons to plot a trend.</p>
+              </div>
+              <div class="card flat">
+                <h2>Rolling 3-Year WAR</h2>
+                <canvas id="rollChart" height="160" aria-label="Rolling 3-year WAR chart"></canvas>
+                <p class="smallnote muted" id="rollChartEmpty" hidden>No data yet — add seasons to compute rolling WAR.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- HOF Odds -->
+      <section id="tab-hof" role="tabpanel" aria-labelledby="tabbtn-hof" hidden>
+        <div class="grid">
+          <section class="card" aria-labelledby="hof-title">
+            <h2 id="hof-title">Compute HOF Odds</h2>
+            <p class="sub">Uses WAR + peak7 + awards + milestones + position bar + optional totals. Simulates ballot mechanics.</p>
+
+            <div class="row">
+              <input id="hName" placeholder="Name" autocomplete="off" required />
+              <input id="hDraft" placeholder="Draft Year" inputmode="numeric" type="number" min="1900" max="2100" step="1" required />
+            </div>
+
+            <div class="row tight" style="margin-top:10px;">
+              <button class="btn secondary" id="btnFindPlayerHof" type="button">Find Player</button>
+              <span class="chip muted" id="hofIdentityHint" aria-live="polite">Tip: run Career → Save first for best odds</span>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <button class="btn" id="btnHofOdds" type="button">
+                Compute Odds
+                <span class="spinner" id="hofComputeSpin" aria-hidden="true" hidden></span>
+              </button>
+              <button class="btn secondary" id="btnRetire" type="button" aria-describedby="retireHelp">Retire + Run Official Ballot</button>
+              <button class="btn secondary" id="btnClearHof" type="button">Clear</button>
+            </div>
+
+            <p class="smallnote muted" id="retireHelp" style="margin-top:8px;">
+              Runs a one-shot ballot simulation at the current Game Date (should not change stats; may write ballot outcome).
+            </p>
+
+            <div class="divider"></div>
+
+            <div class="kpi" role="group" aria-label="HOF odds KPIs">
+              <div class="box">
+                <div class="label">Odds (Retire Now)</div>
+                <output class="val" id="hofNow">—</output>
+                <div class="tiny muted">Eventual induction</div>
+              </div>
+              <div class="box">
+                <div class="label">Odds (Projected)</div>
+                <output class="val" id="hofProj">—</output>
+                <div class="tiny muted">Future uncertainty</div>
+              </div>
+              <div class="box">
+                <div class="label">First Ballot Odds</div>
+                <output class="val" id="hofFirst">—</output>
+                <div class="tiny muted">>=75% in Year 1</div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <span class="chip">Expected Years (if inducted): <b id="hofYears">—</b></span>
+              <span class="chip">Strength: <b id="hofStrength">—</b></span>
+            </div>
+
+            <p class="smallnote" id="hofNotes" style="margin-top:10px;"></p>
+          </section>
+
+          <section class="card" aria-labelledby="ballot-title">
+            <h2 id="ballot-title">Official Ballot Path</h2>
+            <p class="sub">Deterministic for your universe at this Game Date.</p>
+            <canvas id="ballotChart" height="220" aria-label="Ballot path chart"></canvas>
+            <p class="smallnote muted" id="ballotEmpty">No ballot run yet — click “Retire + Run Official Ballot”.</p>
+            <div class="divider"></div>
+            <div class="smallnote" id="ballotOutcome">—</div>
+          </section>
+
+          <section class="card" aria-labelledby="peers-title">
+            <h2 id="peers-title">HOF Bubble + Peers</h2>
+            <p class="sub">Server-side peer summary (fast). Filter by role/pos/age.</p>
+
+            <div class="filterbar" style="margin-bottom:10px;" role="group" aria-label="Peer filters">
+              <select id="peerRole" class="mini" aria-label="Peer role">
+                <option value="">Role (All)</option>
+                <option value="H">H</option>
+                <option value="SP">SP</option>
+                <option value="RP">RP</option>
+                <option value="CP">CP</option>
+              </select>
+              <input id="peerPos" class="mini" placeholder="Pos (e.g., SS)" autocomplete="off" aria-label="Peer position"/>
+              <input id="peerAgeMin" class="mini" placeholder="Age min" inputmode="numeric" type="number" min="15" max="60" step="1" aria-label="Peer age minimum"/>
+              <input id="peerAgeMax" class="mini" placeholder="Age max" inputmode="numeric" type="number" min="15" max="60" step="1" aria-label="Peer age maximum"/>
+              <button class="btn secondary" id="btnPeerRefresh" type="button">
+                Refresh Peers
+                <span class="spinner" id="peerSpin" aria-hidden="true" hidden></span>
+              </button>
+            </div>
+
+            <canvas id="peerChart" height="220" aria-label="Peer scatter chart"></canvas>
+            <div class="divider"></div>
+            <div class="smallnote" id="peerNote">—</div>
+          </section>
+        </div>
+      </section>
+
+      <!-- HOF Players -->
+      <section id="tab-inductees" role="tabpanel" aria-labelledby="tabbtn-inductees" hidden>
+        <section class="card" aria-labelledby="inductees-title">
+          <h2 id="inductees-title">Hall of Fame Players</h2>
+          <p class="sub">Filter by role/pos/age. (Age is age at retirement if stored.)</p>
+
+          <div class="filterbar" style="margin-bottom:10px;" role="group" aria-label="Inductee filters">
+            <select id="indRole" class="mini" aria-label="Role">
+              <option value="">Role (All)</option>
+              <option value="H">H</option>
+              <option value="SP">SP</option>
+              <option value="RP">RP</option>
+              <option value="CP">CP</option>
+            </select>
+            <input id="indPos" class="mini" placeholder="Pos (e.g., CF)" autocomplete="off" aria-label="Position"/>
+            <input id="indAgeMin" class="mini" placeholder="Age min" inputmode="numeric" type="number" min="15" max="60" step="1" aria-label="Age minimum"/>
+            <input id="indAgeMax" class="mini" placeholder="Age max" inputmode="numeric" type="number" min="15" max="60" step="1" aria-label="Age maximum"/>
+            <button class="btn secondary" id="btnIndFilter" type="button">Apply</button>
+          </div>
+
+          <table class="table" id="inducteesTable">
+            <caption class="sr-only">Hall of Fame inductees table</caption>
+            <thead>
+              <tr>
+                <th scope="col">Inducted</th>
+                <th scope="col">Name</th>
+                <th scope="col">Teams</th>
+                <th scope="col">Role</th>
+                <th scope="col">Years</th>
+                <th scope="col">Career WAR</th>
+                <th scope="col">Vote% / Years</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div class="smallnote muted" id="inducteesEmpty" hidden>No results — loosen filters.</div>
+        </section>
+      </section>
+
+      <!-- Active HOF Odds -->
+      <section id="tab-active" role="tabpanel" aria-labelledby="tabbtn-active" hidden>
+        <section class="card" aria-labelledby="active-title">
+          <h2 id="active-title">Active HOF Odds</h2>
+          <p class="sub">Filter by role/pos/age. Server-side compute (fast-ish).</p>
+
+          <div class="filterbar" style="margin-bottom:10px;" role="group" aria-label="Active filters">
+            <select id="actRole" class="mini" aria-label="Role">
+              <option value="">Role (All)</option>
+              <option value="H">H</option>
+              <option value="SP">SP</option>
+              <option value="RP">RP</option>
+              <option value="CP">CP</option>
+            </select>
+            <input id="actPos" class="mini" placeholder="Pos (e.g., 1B)" autocomplete="off" aria-label="Position"/>
+            <input id="actAgeMin" class="mini" placeholder="Age min" inputmode="numeric" type="number" min="15" max="60" step="1" aria-label="Age minimum"/>
+            <input id="actAgeMax" class="mini" placeholder="Age max" inputmode="numeric" type="number" min="15" max="60" step="1" aria-label="Age maximum"/>
+            <button class="btn" id="btnRefreshActive" type="button">
+              Refresh
+              <span class="spinner" id="activeSpin" aria-hidden="true" hidden></span>
+            </button>
+          </div>
+
+          <table class="table" id="activeTable">
+            <caption class="sr-only">Active players HOF odds table</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Team</th>
+                <th scope="col">Age</th>
+                <th scope="col">Role</th>
+                <th scope="col">Pos</th>
+                <th scope="col">Odds Now</th>
+                <th scope="col">Odds Proj</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div class="smallnote muted" id="activeEmpty" hidden>No results — loosen filters.</div>
+        </section>
+      </section>
+
+      <!-- Metrics -->
+      <section id="tab-metrics" role="tabpanel" aria-labelledby="tabbtn-metrics" hidden>
+        <div class="grid">
+          <section class="card" aria-labelledby="metrics-title">
+            <div class="row" style="justify-content:space-between; align-items:center;">
+              <div>
+                <h2 id="metrics-title" style="margin-bottom:4px;">Metrics</h2>
+                <p class="sub" style="margin:0;">Track player value and HOF odds over time.</p>
+              </div>
+
+              <div class="row tight" role="group" aria-label="Metrics controls">
+                <button class="btn secondary" id="btnPickMetricsPlayer" type="button">Pick Player</button>
+                <button class="btn" id="btnRefreshMetrics" type="button">
+                  Refresh
+                  <span class="spinner" id="metricsSpin" aria-hidden="true" hidden></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="filterbar" role="group" aria-label="Metrics filters">
+              <div class="pill" style="flex:1;">
+                <label class="sr-only" for="mPlayerLabel">Player</label>
+                <div id="mPlayerLabel" class="chip">Player: <b id="mPlayer">—</b></div>
+              </div>
+
+              <div class="pill">
+                <label for="mMetric">Metric</label>
+                <select id="mMetric">
+                  <option value="potential">Potential</option>
+                  <option value="hof_now">HOF Odds (Now)</option>
+                  <option value="hof_proj">HOF Odds (Projected)</option>
+                  <option value="career_war">Career WAR</option>
+                  <option value="peak7_war">Peak7 WAR</option>
+                </select>
+              </div>
+
+              <div class="pill">
+                <label for="mSmoothing">Smoothing</label>
+                <select id="mSmoothing">
+                  <option value="none">None</option>
+                  <option value="ma3">Moving Avg (3)</option>
+                  <option value="ma5">Moving Avg (5)</option>
+                </select>
+              </div>
+
+              <div class="pill">
+                <label for="mWindow">Window</label>
+                <select id="mWindow">
+                  <option value="all">All</option>
+                  <option value="season">Season</option>
+                  <option value="last30">Last 30</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="grid metrics-grid">
+              <div class="card flat">
+                <h2 style="margin-top:0;">Metric over time</h2>
+                <canvas id="metricsMainChart" height="220" aria-label="Primary metric chart"></canvas>
+                <p class="smallnote muted" id="metricsMainEmpty" hidden>No data yet — save snapshots to build a time series.</p>
+              </div>
+              <div class="card flat">
+                <h2 style="margin-top:0;">HOF Odds</h2>
+                <canvas id="metricsAuxChart" height="220" aria-label="HOF odds chart"></canvas>
+                <p class="smallnote muted" id="metricsAuxEmpty" hidden>No data yet — compute HOF odds and save snapshots.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- Saves modal -->
+    <div id="savesModal" class="modal" hidden>
+      <div class="modal-overlay" data-close="saves"></div>
+
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="savesTitle">
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <h2 id="savesTitle" style="margin:0;">Saves</h2>
+          <button class="btn secondary" id="btnCloseSaves" type="button" data-close="saves">Close</button>
+        </div>
+
+        <p class="sub">Load a snapshot to restore your entire universe state.</p>
+
+        <table class="table" id="savesTable">
+          <caption class="sr-only">Saved snapshots table</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Game Date</th>
+              <th scope="col">Name</th>
+              <th scope="col">Created</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="smallnote muted" id="savesEmpty" hidden>No saves yet — click “Save” in the header.</div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script defer src="/app.js"></script>
+</body>
+</html>
